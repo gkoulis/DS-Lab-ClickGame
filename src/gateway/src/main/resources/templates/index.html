@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Click Game Demo</title>
+    <link href="https://necolas.github.io/normalize.css/8.0.1/normalize.css" rel="stylesheet">
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10/dist/ext/json-enc.js"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10/dist/ext/sse.js"></script>
+    <style>
+        body {
+            font-family: monospace, system-ui, sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+        }
+        .container {
+            display: flex;
+            height: 100%;
+        }
+        .left, .right {
+            flex: 1;
+            padding: 2rem;
+        }
+        .left {
+            border-right: 2px solid #eee;
+        }
+        h2 {
+            margin-top: 0;
+        }
+        input {
+            width: 50%;
+            height: 40px;
+            border: 2px solid black;
+            font-size: 20px;
+            outline: none;
+            padding: 0 10px;
+        }
+        button {
+            margin-top: 1rem;
+            padding: 1rem;
+            font-size: 8rem;
+            cursor: pointer;
+            width: 100%;
+            color: #eb5569;
+            height: 200px;
+            background: #dfdfdf;
+            border: 2px solid black;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        li {
+            padding: 0.4rem 0;
+            font-size: 1.1rem;
+        }
+        #countdown {
+            text-align: center;
+            font-weight: 900;
+            font-size: 2rem;
+            color: #c1c1c1;
+        }
+        table {
+            border-collapse: collapse;
+            table-layout: fixed;
+            width: 100%;
+        }
+        td {
+            padding: 0.4rem 0.6rem;
+        }
+        tbody tr:nth-child(1) {
+            background-color: #ffd700; /* gold */
+            font-weight: bold;
+        }
+        tbody tr:nth-child(2) {
+            background-color: #c0c0c0; /* silver */
+        }
+        tbody tr:nth-child(3) {
+            background-color: #cd7f32; /* bronze */
+        }
+        @keyframes pulse-green {
+            0%   { color: #2ecc71; }
+            50%  { color: #a8f0c6; }
+            100% { color: #2ecc71; }
+        }
+        .countdown-even {
+            animation: pulse-green 1s infinite;
+            font-weight: 900;
+        }
+        .countdown-odd {
+            color: #c0392b; /* red */
+            font-weight: 900;
+        }
+        .countdown-idle {
+            color: #999; /* neutral gray */
+        }
+        tr {
+            border-bottom: 1px solid #ccc;
+        }
+        tr:last-child {
+            border-bottom: none;
+        }
+        td {
+            width: 25%;
+
+        }
+        td {
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- LEFT SIDE -->
+    <div class="left">
+        <div>
+            <h2>Click Game</h2>
+            <form
+                hx-post="/api/v1/click"
+                hx-swap="none"
+                hx-encoding="json"
+                hx-ext="json-enc"
+                hx-headers='{"Content-Type":"application/json"}'
+                hx-vals='js:{
+                    user: document.querySelector("[name=user]").value,
+                    clientTS: Date.now()
+                }'
+            >
+                <div>
+                    <input type="text" name="user" placeholder="username" required />
+                </div>
+                <div>
+                    <button type="submit">Click me!</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- RIGHT SIDE -->
+    <div class="right">
+        <div>
+            <h2>Leaderboard <span id="countdown">60</span> <small>Live Updates</small></h2>
+            <div
+                hx-ext="sse"
+                sse-connect="/api/v1/click/stream"
+                sse-swap="message"
+            >
+                <ul id="leaderboard"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    function startMinuteCountdown() {
+        const countdownEl = document.getElementById("countdown");
+
+        function updateCountdown() {
+            const now = new Date();
+
+            const secondsLeft = 60 - now.getSeconds();
+            const minute = now.getMinutes();
+            const isEvenMinute = (minute % 2) === 0;
+
+            countdownEl.textContent = secondsLeft;
+
+            countdownEl.classList.remove(
+                "countdown-even",
+                "countdown-odd",
+                "countdown-idle"
+            );
+
+            if (isEvenMinute) {
+                countdownEl.classList.add("countdown-even");
+            } else {
+                countdownEl.classList.add("countdown-odd");
+            }
+        }
+
+        updateCountdown(); // run immediately
+        setInterval(updateCountdown, 1000);
+    }
+
+    startMinuteCountdown();
+</script>
+</body>
+</html>
